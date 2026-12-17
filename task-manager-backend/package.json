@@ -1,13 +1,21 @@
+
 {
-  "name": "notes-app-backend",
+  "name": "mern-task-manager-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "MERN Task Manager Backend",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "echo \"No tests configured\""
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "mern",
+    "task-manager",
+    "express",
+    "mongodb"
+  ],
+  "author": "Suraj",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {

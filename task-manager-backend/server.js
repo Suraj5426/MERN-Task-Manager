@@ -4,36 +4,56 @@ require("dotenv").config();
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 
 const Note = require("./models/note");
-const Todo = require("./models/todo");
-
 const authRoutes = require("./routes/auth");
 const authMiddleware = require("./middleware/auth");
 const todoRoutes = require("./routes/todo");
 const uploadRoutes = require("./routes/upload");
 
 const app = express();
-const PORT = 3000;
 
-// Middleware
-app.use(cors({
-  origin: "http://localhost:5173"
-}));
+const PORT = process.env.PORT || 3000;
+const MONGO_URI =
+  process.env.MONGO_URI || "mongodb://127.0.0.1:27017/notes_app";
+
+const allowedOrigins = (
+  process.env.FRONTEND_URL || "http://localhost:5173"
+)
+  .split(",")
+  .map((origin) => origin.trim());
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("CORS: Origin not allowed"));
+    }
+  })
+);
 
 app.use(express.json());
 
-// Routes
+app.use(express.urlencoded({ extended: true }));
+
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/todos", todoRoutes);
 app.use("/api/upload", uploadRoutes);
 
-// Uploaded images ko access karne ke liye
-app.use("/uploads", express.static("uploads"));
+// Uploaded images
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"))
+);
 
 // Home route
 app.get("/", (req, res) => {
-  res.send("Welcome to My Notes App Backend!");
+  res.send("Welcome to MERN Task Manager Backend!");
 });
 
 // Get all notes
@@ -135,17 +155,20 @@ app.delete("/api/notes/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// MongoDB connection
-mongoose.connect("mongodb://127.0.0.1:27017/notes_app")
-  .then(() => {
+// Start server after MongoDB connection
+async function startServer() {
+  try {
+    await mongoose.connect(MONGO_URI);
+
     console.log("MongoDB Connected Successfully!");
 
-    app.listen(PORT, () => {
-      console.log(
-        `Server is running at http://localhost:${PORT}`
-      );
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${PORT}`);
     });
-  })
-  .catch((error) => {
-    console.log("MongoDB Connection Error:", error);
-  });
+  } catch (error) {
+    console.error("MongoDB Connection Error:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
