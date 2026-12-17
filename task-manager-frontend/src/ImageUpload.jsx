@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import axios from "axios";
+import api from "./api";
 
 function ImageUpload({ token }) {
   const [image, setImage] = useState(null);
@@ -23,18 +23,14 @@ function ImageUpload({ token }) {
       setLoading(true);
       setMessage("");
 
-      const response = await axios.post(
-        "http://localhost:3000/api/upload",
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
+      const response = await api.post("/upload", formData, {
+        headers: {
+          Authorization: `Bearer ${token}`
         }
-      );
+      });
 
       setImageUrl(response.data.imageUrl);
-      setMessage(response.data.message);
+      setMessage(response.data.message || "Image uploaded successfully!");
       setImage(null);
       e.target.reset();
 
@@ -48,7 +44,14 @@ function ImageUpload({ token }) {
   };
 
   return (
-    <div style={{ padding: "20px", border: "1px solid #ddd", borderRadius: "10px", marginTop: "20px" }}>
+    <div
+      style={{
+        padding: "20px",
+        border: "1px solid #ddd",
+        borderRadius: "10px",
+        marginTop: "20px"
+      }}
+    >
       <h2>Upload Image</h2>
 
       <form onSubmit={handleUpload}>
@@ -68,10 +71,14 @@ function ImageUpload({ token }) {
       {imageUrl && (
         <div>
           <h3>Uploaded Image</h3>
+
           <img
             src={imageUrl}
             alt="Uploaded"
-            style={{ maxWidth: "250px", borderRadius: "8px" }}
+            style={{
+              maxWidth: "250px",
+              borderRadius: "8px"
+            }}
           />
         </div>
       )}

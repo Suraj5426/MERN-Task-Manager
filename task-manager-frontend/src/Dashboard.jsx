@@ -1,6 +1,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
+import api from "./api";
 import ImageUpload from "./ImageUpload";
 
 function Dashboard({ token, onLogout }) {
@@ -14,8 +15,9 @@ function Dashboard({ token, onLogout }) {
   // My Tasks scrolling reference
   const tasksSectionRef = useRef(null);
 
-  const api = axios.create({
-    baseURL: "http://localhost:3000/api",
+  // Authenticated API instance using Render backend
+  const taskApi = axios.create({
+    baseURL: api.defaults.baseURL,
     headers: {
       Authorization: `Bearer ${token}`
     }
@@ -34,7 +36,7 @@ function Dashboard({ token, onLogout }) {
     try {
       setLoading(true);
 
-      const response = await api.get("/todos");
+      const response = await taskApi.get("/todos");
 
       setTasks(response.data.todos || response.data);
       setError("");
@@ -58,7 +60,7 @@ function Dashboard({ token, onLogout }) {
     if (!title.trim()) return;
 
     try {
-      await api.post("/todos", {
+      await taskApi.post("/todos", {
         title: title.trim(),
         description: description.trim()
       });
@@ -76,7 +78,7 @@ function Dashboard({ token, onLogout }) {
   // Complete / Undo task
   const toggleTask = async (task) => {
     try {
-      await api.put(`/todos/${task._id}`, {
+      await taskApi.put(`/todos/${task._id}`, {
         completed: !task.completed
       });
 
@@ -95,7 +97,7 @@ function Dashboard({ token, onLogout }) {
     }
 
     try {
-      await api.delete(`/todos/${id}`);
+      await taskApi.delete(`/todos/${id}`);
       await fetchTasks();
     } catch (err) {
       setError(
@@ -139,7 +141,7 @@ function Dashboard({ token, onLogout }) {
           <span>▦</span> Dashboard
         </div>
 
-        {/* WORKING MY TASKS BUTTON */}
+        {/* MY TASKS BUTTON */}
         <button
           type="button"
           className="sidebar-link"
@@ -188,7 +190,7 @@ function Dashboard({ token, onLogout }) {
           </div>
 
           <div className="today-badge">
-            <span>●</span> Your Workspace
+            <span>◉</span> Your Workspace
           </div>
 
         </header>

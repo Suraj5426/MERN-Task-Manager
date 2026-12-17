@@ -1,7 +1,7 @@
 
 import { useState } from "react";
-import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import api from "./api";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -17,17 +17,15 @@ function Login({ onLogin }) {
     setLoading(true);
 
     try {
-      const response = await axios.post(
-        "http://localhost:3000/api/auth/login",
-        { email, password }
-      );
+      const response = await api.post("/auth/login", {
+        email,
+        password
+      });
 
       onLogin(response.data.token);
       navigate("/dashboard");
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Login failed!"
-      );
+      setError(err.response?.data?.message || "Login failed!");
     } finally {
       setLoading(false);
     }
@@ -50,10 +48,8 @@ function Login({ onLogin }) {
       <main className="auth-main">
         <section className="hero-section">
           <h1>Task <span>Manager</span></h1>
-
           <p className="hero-description">
-            Stay organized, boost productivity
-            and achieve more!
+            Stay organized, boost productivity and achieve more!
           </p>
 
           <div className="features">
@@ -61,12 +57,10 @@ function Login({ onLogin }) {
               <span>⚡</span>
               <p>Add & manage tasks</p>
             </div>
-
             <div className="feature">
               <span>▦</span>
               <p>Set deadlines</p>
             </div>
-
             <div className="feature">
               <span>✓</span>
               <p>Track your progress</p>
@@ -80,7 +74,6 @@ function Login({ onLogin }) {
               <div className="task-line">✓ Complete tasks</div>
               <div className="task-line">✓ Track progress</div>
             </div>
-
             <div className="clock">◷</div>
           </div>
         </section>
@@ -88,9 +81,7 @@ function Login({ onLogin }) {
         <section className="login-section">
           <div className="login-card">
             <div className="login-logo">✓</div>
-
             <h2>Welcome Back!</h2>
-
             <p className="login-subtitle">
               Login to manage your tasks
             </p>
@@ -118,9 +109,7 @@ function Login({ onLogin }) {
                 />
               </div>
 
-              {error && (
-                <p className="login-error">{error}</p>
-              )}
+              {error && <p className="login-error">{error}</p>}
 
               <button
                 type="submit"
