@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import ImageUpload from "./ImageUpload";
 
@@ -11,19 +11,37 @@ function Dashboard({ token, onLogout }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  // My Tasks scrolling reference
+  const tasksSectionRef = useRef(null);
+
   const api = axios.create({
     baseURL: "http://localhost:3000/api",
-    headers: { Authorization: `Bearer ${token}` }
+    headers: {
+      Authorization: `Bearer ${token}`
+    }
   });
 
+  // Scroll to My Tasks
+  const goToTasks = () => {
+    tasksSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  };
+
+  // Fetch all tasks
   const fetchTasks = async () => {
     try {
       setLoading(true);
+
       const response = await api.get("/todos");
+
       setTasks(response.data.todos || response.data);
       setError("");
     } catch (err) {
-      setError(err.response?.data?.message || "Tasks load nahi hue.");
+      setError(
+        err.response?.data?.message || "Tasks load nahi hue."
+      );
     } finally {
       setLoading(false);
     }
@@ -33,185 +51,401 @@ function Dashboard({ token, onLogout }) {
     fetchTasks();
   }, []);
 
+  // Add new task
   const addTask = async (e) => {
     e.preventDefault();
 
     if (!title.trim()) return;
 
     try {
-      await api.post("/todos", { title, description });
+      await api.post("/todos", {
+        title: title.trim(),
+        description: description.trim()
+      });
+
       setTitle("");
       setDescription("");
-      fetchTasks();
+      await fetchTasks();
     } catch (err) {
-      setError(err.response?.data?.message || "Task add nahi hua.");
+      setError(
+        err.response?.data?.message || "Task add nahi hua."
+      );
     }
   };
 
+  // Complete / Undo task
   const toggleTask = async (task) => {
     try {
       await api.put(`/todos/${task._id}`, {
         completed: !task.completed
       });
-      fetchTasks();
+
+      await fetchTasks();
     } catch (err) {
-      setError(err.response?.data?.message || "Task update nahi hua.");
+      setError(
+        err.response?.data?.message || "Task update nahi hua."
+      );
     }
   };
 
+  // Delete task
   const deleteTask = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this task?")) {
+      return;
+    }
+
     try {
       await api.delete(`/todos/${id}`);
-      fetchTasks();
+      await fetchTasks();
     } catch (err) {
-      setError(err.response?.data?.message || "Task delete nahi hua.");
+      setError(
+        err.response?.data?.message || "Task delete nahi hua."
+      );
     }
   };
 
-  const filteredTasks = tasks.filter((task) => {
+  // Task statistics
+  const completedTasks = tasks.filter(
+    task => task.completed
+  ).length;
+
+  const pendingTasks = tasks.length - completedTasks;
+
+  const progress = tasks.length
+    ? Math.round((completedTasks / tasks.length) * 100)
+    : 0;
+
+  // Task filters
+  const filteredTasks = tasks.filter(task => {
     if (filter === "completed") return task.completed;
     if (filter === "pending") return !task.completed;
     return true;
   });
 
   return (
-    <div style={styles.container}>
-      <header style={styles.header}>
-        <h1>My Task Manager</h1>
-        <button onClick={onLogout} style={styles.logout}>
-          Logout
-        </button>
-      </header>
+    <div className="dashboard-layout">
 
-      <form onSubmit={addTask} style={styles.form}>
-        <h2>Add New Task</h2>
+      {/* SIDEBAR */}
+      <aside className="sidebar">
 
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Task title"
-          required
-          style={styles.input}
-        />
-
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          placeholder="Task description"
-          style={styles.input}
-        />
-
-        <button type="submit" style={styles.addButton}>
-          Add Task
-        </button>
-      </form>
-
-      <ImageUpload token={token} />
-
-      <div style={styles.filters}>
-        <button onClick={() => setFilter("all")}>All</button>
-        <button onClick={() => setFilter("pending")}>Pending</button>
-        <button onClick={() => setFilter("completed")}>Completed</button>
-      </div>
-
-      {error && <p style={{ color: "red" }}>{error}</p>}
-
-      <h2>Your Tasks</h2>
-
-      {loading && <p>Loading tasks...</p>}
-
-      {!loading && filteredTasks.length === 0 && (
-        <p>No tasks found.</p>
-      )}
-
-      {filteredTasks.map((task) => (
-        <div key={task._id} style={styles.task}>
-          <div>
-            <h3 style={{
-              textDecoration: task.completed ? "line-through" : "none"
-            }}>
-              {task.title}
-            </h3>
-
-            <p>{task.description}</p>
-
-            <small>
-              {task.completed ? "Completed" : "Pending"}
-            </small>
-          </div>
-
-          <div style={styles.actions}>
-            <button onClick={() => toggleTask(task)}>
-              {task.completed ? "Undo" : "Complete"}
-            </button>
-
-            <button onClick={() => deleteTask(task._id)}>
-              Delete
-            </button>
-          </div>
+        <div className="dashboard-brand">
+          <span className="brand-icon">✓</span>
+          <span>Task Manager</span>
         </div>
-      ))}
+
+        <p className="sidebar-label">MENU</p>
+
+        <div className="sidebar-link active">
+          <span>▦</span> Dashboard
+        </div>
+
+        {/* WORKING MY TASKS BUTTON */}
+        <button
+          type="button"
+          className="sidebar-link"
+          onClick={goToTasks}
+        >
+          <span>✓</span> My Tasks
+        </button>
+
+        <div className="sidebar-bottom">
+
+          <div className="sidebar-profile">
+            <div className="profile-avatar">U</div>
+
+            <div>
+              <strong>My Account</strong>
+              <small>Personal Workspace</small>
+            </div>
+          </div>
+
+          <button
+            className="sidebar-logout"
+            onClick={onLogout}
+          >
+            ↪ Logout
+          </button>
+
+        </div>
+      </aside>
+
+      {/* MAIN DASHBOARD */}
+      <main className="dashboard-main">
+
+        {/* HEADER */}
+        <header className="dashboard-header">
+
+          <div>
+            <p className="dashboard-eyebrow">
+              WORKSPACE / OVERVIEW
+            </p>
+
+            <h1>My Dashboard</h1>
+
+            <p className="dashboard-welcome">
+              Welcome back! Here's your productivity overview.
+            </p>
+          </div>
+
+          <div className="today-badge">
+            <span>●</span> Your Workspace
+          </div>
+
+        </header>
+
+        {/* STATISTICS */}
+        <section className="stats-grid">
+
+          <div className="stat-card">
+            <div className="stat-icon purple">▦</div>
+            <p>Total Tasks</p>
+            <h2>{tasks.length}</h2>
+            <small>All your tasks</small>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon green">✓</div>
+            <p>Completed</p>
+            <h2>{completedTasks}</h2>
+            <small>Tasks finished</small>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon orange">◷</div>
+            <p>Pending</p>
+            <h2>{pendingTasks}</h2>
+            <small>Tasks remaining</small>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon blue">↗</div>
+            <p>Progress</p>
+            <h2>{progress}%</h2>
+
+            <div className="progress-track">
+              <div
+                className="progress-fill"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+          </div>
+
+        </section>
+
+        {/* DASHBOARD CONTENT */}
+        <section className="dashboard-content">
+
+          <div className="content-left">
+
+            {/* CREATE TASK */}
+            <div className="dashboard-panel">
+
+              <div className="panel-heading">
+                <div>
+                  <h2>Create New Task</h2>
+                  <p>Add a new task to your workspace.</p>
+                </div>
+
+                <span className="panel-icon">＋</span>
+              </div>
+
+              <form
+                onSubmit={addTask}
+                className="task-form"
+              >
+
+                <label>Task Title</label>
+
+                <input
+                  type="text"
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  placeholder="What do you need to do?"
+                  required
+                />
+
+                <label>Description</label>
+
+                <textarea
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  placeholder="Add some details about your task..."
+                  rows="4"
+                />
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                >
+                  ＋ Add New Task
+                </button>
+
+              </form>
+            </div>
+
+            {/* IMAGE UPLOAD */}
+            <div className="dashboard-panel image-panel">
+              <ImageUpload token={token} />
+            </div>
+
+          </div>
+
+          {/* TASKS SECTION */}
+          <div className="content-right">
+
+            <div
+              className="dashboard-panel tasks-panel"
+              ref={tasksSectionRef}
+              id="my-tasks"
+            >
+
+              <div className="panel-heading">
+
+                <div>
+                  <h2>Your Tasks</h2>
+                  <p>Manage your daily activities.</p>
+                </div>
+
+                <span className="task-count">
+                  {tasks.length} Total
+                </span>
+
+              </div>
+
+              {/* FILTER BUTTONS */}
+              <div className="filter-tabs">
+
+                {["all", "pending", "completed"].map(item => (
+                  <button
+                    key={item}
+                    type="button"
+                    className={
+                      filter === item ? "filter-active" : ""
+                    }
+                    onClick={() => setFilter(item)}
+                  >
+                    {item.charAt(0).toUpperCase() + item.slice(1)}
+                  </button>
+                ))}
+
+              </div>
+
+              {/* ERROR MESSAGE */}
+              {error && (
+                <div className="dashboard-error">
+                  {error}
+                </div>
+              )}
+
+              {/* LOADING */}
+              {loading && (
+                <p className="empty-state">
+                  Loading tasks...
+                </p>
+              )}
+
+              {/* EMPTY STATE */}
+              {!loading && filteredTasks.length === 0 && (
+                <div className="empty-state">
+                  <div className="empty-icon">✓</div>
+                  <h3>No tasks found</h3>
+                  <p>Add a task to get started!</p>
+                </div>
+              )}
+
+              {/* TASK LIST */}
+              <div className="task-list">
+
+                {!loading && filteredTasks.map(task => (
+
+                  <div
+                    className="task-item"
+                    key={task._id}
+                  >
+
+                    <div className="task-details">
+
+                      <div
+                        className={
+                          task.completed
+                            ? "task-check checked"
+                            : "task-check"
+                        }
+                      >
+                        {task.completed ? "✓" : "○"}
+                      </div>
+
+                      <div className="task-text">
+
+                        <h3
+                          className={
+                            task.completed ? "task-done" : ""
+                          }
+                        >
+                          {task.title}
+                        </h3>
+
+                        <p>
+                          {task.description || "No description"}
+                        </p>
+
+                        <span
+                          className={
+                            task.completed
+                              ? "status completed-status"
+                              : "status pending-status"
+                          }
+                        >
+                          {task.completed ? "Completed" : "Pending"}
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                    {/* TASK ACTIONS */}
+                    <div className="task-actions">
+
+                      <button
+                        type="button"
+                        className="complete-action"
+                        onClick={() => toggleTask(task)}
+                        title="Change status"
+                      >
+                        {task.completed ? "Undo" : "✓"}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="delete-action"
+                        onClick={() => deleteTask(task._id)}
+                        title="Delete task"
+                      >
+                        ×
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        {/* FOOTER */}
+        <footer className="dashboard-footer">
+          © 2026 Task Manager. Stay focused and productive.
+        </footer>
+
+      </main>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    maxWidth: "850px",
-    margin: "30px auto",
-    padding: "20px",
-    fontFamily: "Arial, sans-serif"
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center"
-  },
-  form: {
-    padding: "20px",
-    background: "#f1f5f9",
-    borderRadius: "10px"
-  },
-  input: {
-    display: "block",
-    width: "100%",
-    boxSizing: "border-box",
-    padding: "12px",
-    margin: "10px 0"
-  },
-  addButton: {
-    padding: "12px 20px",
-    background: "#2563eb",
-    color: "white",
-    border: "none",
-    cursor: "pointer"
-  },
-  logout: {
-    padding: "10px 18px",
-    background: "#dc2626",
-    color: "white",
-    border: "none",
-    cursor: "pointer"
-  },
-  filters: {
-    display: "flex",
-    gap: "10px",
-    margin: "20px 0"
-  },
-  task: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: "15px",
-    padding: "15px",
-    margin: "12px 0",
-    border: "1px solid #ddd",
-    borderRadius: "8px"
-  },
-  actions: {
-    display: "flex",
-    gap: "8px"
-  }
-};
 
 export default Dashboard;

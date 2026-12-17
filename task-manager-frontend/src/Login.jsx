@@ -34,73 +34,120 @@ function Login({ onLogin }) {
   };
 
   return (
-    <div style={styles.container}>
-      <form onSubmit={handleSubmit} style={styles.form}>
-        <h1>Task Manager</h1>
-        <h2>Login</h2>
+    <div className="auth-page">
+      <header className="auth-header">
+        <div className="brand">
+          <span className="brand-icon">✓</span>
+          Task Manager
+        </div>
 
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={styles.input}
-        />
+        <div className="header-tagline">
+          Organize <span>•</span> Prioritize <span>•</span>
+          <strong>Get Things Done</strong>
+        </div>
+      </header>
 
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          style={styles.input}
-        />
+      <main className="auth-main">
+        <section className="hero-section">
+          <h1>Task <span>Manager</span></h1>
 
-        {error && <p style={{ color: "red" }}>{error}</p>}
+          <p className="hero-description">
+            Stay organized, boost productivity
+            and achieve more!
+          </p>
 
-        <button type="submit" disabled={loading} style={styles.button}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
+          <div className="features">
+            <div className="feature">
+              <span>⚡</span>
+              <p>Add & manage tasks</p>
+            </div>
 
-        <p>
-          Don't have an account? <Link to="/register">Register</Link>
-        </p>
-      </form>
+            <div className="feature">
+              <span>▦</span>
+              <p>Set deadlines</p>
+            </div>
+
+            <div className="feature">
+              <span>✓</span>
+              <p>Track your progress</p>
+            </div>
+          </div>
+
+          <div className="hero-illustration">
+            <div className="illustration-card">
+              <div className="illustration-top">✓</div>
+              <div className="task-line">✓ Plan your day</div>
+              <div className="task-line">✓ Complete tasks</div>
+              <div className="task-line">✓ Track progress</div>
+            </div>
+
+            <div className="clock">◷</div>
+          </div>
+        </section>
+
+        <section className="login-section">
+          <div className="login-card">
+            <div className="login-logo">✓</div>
+
+            <h2>Welcome Back!</h2>
+
+            <p className="login-subtitle">
+              Login to manage your tasks
+            </p>
+
+            <form onSubmit={handleSubmit}>
+              <div className="input-group">
+                <span>✉</span>
+                <input
+                  type="email"
+                  placeholder="Email Address"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="input-group">
+                <span>♙</span>
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              {error && (
+                <p className="login-error">{error}</p>
+              )}
+
+              <button
+                type="submit"
+                className="login-button"
+                disabled={loading}
+              >
+                {loading ? "Logging in..." : "→ Login"}
+              </button>
+            </form>
+
+            <div className="separator">
+              <span></span> OR <span></span>
+            </div>
+
+            <p className="register-text">
+              Don't have an account?
+              <Link to="/register"> Register</Link>
+            </p>
+          </div>
+
+          <footer>
+            © 2026 Task Manager. All rights reserved.
+          </footer>
+        </section>
+      </main>
     </div>
   );
 }
-
-const styles = {
-  container: {
-    minHeight: "100vh",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-    background: "#eef2ff"
-  },
-  form: {
-    width: "320px",
-    padding: "30px",
-    background: "white",
-    borderRadius: "12px",
-    boxShadow: "0 4px 15px #ccc",
-    textAlign: "center"
-  },
-  input: {
-    width: "100%",
-    padding: "12px",
-    margin: "10px 0",
-    boxSizing: "border-box"
-  },
-  button: {
-    width: "100%",
-    padding: "12px",
-    background: "#4f46e5",
-    color: "white",
-    border: "none",
-    cursor: "pointer"
-  }
-};
 
 export default Login;
